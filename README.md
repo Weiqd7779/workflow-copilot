@@ -29,6 +29,7 @@ graph LR
     classDef agentStyle fill:#f6ffed,stroke:#52c41a,stroke-width:2px,rx:8px;
     classDef mcpStyle fill:#fff7e6,stroke:#ffa940,stroke-width:2px,rx:8px;
     classDef storeStyle fill:#fff0f6,stroke:#eb2f96,stroke-width:2px;
+    classDef condStyle fill:#f9f0ff,stroke:#722ed1,stroke-width:2px,rx:5px;
     
     %% 1. 用戶與決策大腦層 (User & Agent Layer)
     subgraph UserSpace [" 【 1. 用戶交互與決策層 】 "]
@@ -48,6 +49,9 @@ graph LR
         PytestEnv[🧪 pytest 測試環境]:::storeStyle
     end
 
+    %% 4. 決策分支節點 (Decision Node)
+    IsPass{❓ 測試是否通過?}:::condStyle
+
     %% --- 業務流程核心拓撲連線 ---
     
     %% 階段 A: 任務初始化與 SOP 檢索
@@ -56,17 +60,22 @@ graph LR
     MCPServer -->|3. 全文檢索| SkillsStore
     SkillsStore -->|4. 返回 SOP Markdown 指引| Agent
     
-    %% 階段 B: 遵循 SOP 代碼改寫與閉環驗證
+    %% 階段 B: 遵循 SOP 代碼改寫與測試執行
     Agent -->|5. 遵循 SOP 修改代碼| MCPServer
     MCPServer -->|6. write_file| Codebase
     Agent -->|7. execute_tests| MCPServer
     MCPServer -->|8. 呼叫單元測試| PytestEnv
-    PytestEnv -.->|9. 測試失敗: Traceback 日誌回饋| Agent
+    PytestEnv -->|9. 輸出測試結果| IsPass
     
-    %% 階段 C: 測試通過與技能自我演進
-    Agent -->|10. 測試通過: 演進新技能| MCPServer
-    MCPServer -->|11. save_or_update_skill| SkillsStore
-    Agent -->|12. 任務完成與驗收報告| User
+    %% 階段 C: 條件決策與閉環除錯循環 (The Core Feedback Loop)
+    %% 失敗分支：錯誤日誌回饋給大腦，大腦決定重新搜尋 MCP 或修正代碼
+    IsPass -->|🔴 否: 錯誤日誌回饋| Agent
+    
+    %% 成功分支：進入技能自我演進與維護，最後交付任務
+    IsPass -->|🟢 是: 100% 通過| Evolution[💡 技能自我演進與維護]:::agentStyle
+    Evolution -->|10. save_or_update_skill| MCPServer
+    MCPServer -->|11. 儲存新 SOP| SkillsStore
+    Evolution -->|12. 任務完成與驗收報告| User
 
     %% 子圖背景邊框樣式自定義
     style UserSpace fill:#fafafa,stroke:#d9d9d9,stroke-width:1px,stroke-dasharray: 5 5;
