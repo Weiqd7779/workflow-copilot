@@ -1,0 +1,22 @@
+# Python 快取
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# 本地環境與套件
+.venv/
+venv/
+ENV/
+env/
+.env
+
+# SQLite 資料庫與測試產物
+*.db
+app/app.db
+app.db
+
+# 系統檔案
+.DS_Store
+Thumbs.db
