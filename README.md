@@ -23,32 +23,55 @@
 下圖展示了 Workflow-Copilot 的核心閉環運作邏輯：
 
 ```mermaid
-graph TD
-    User([工程師 / 用戶]) -->|1. 發起任務需求| Agent[Agent 決策大腦<br/>agent_runner.py]
+graph LR
+    %% 節點樣式與圓角聲明
+    classDef userStyle fill:#e6f7ff,stroke:#1890ff,stroke-width:2px,rx:20px;
+    classDef agentStyle fill:#f6ffed,stroke:#52c41a,stroke-width:2px,rx:8px;
+    classDef mcpStyle fill:#fff7e6,stroke:#ffa940,stroke-width:2px,rx:8px;
+    classDef storeStyle fill:#fff0f6,stroke:#eb2f96,stroke-width:2px;
     
-    subgraph Agentic Brain
-        Agent -->|2. 搜尋 SOP 流程| MCPServer[Software MCP Server<br/>workflow_mcp.py]
-        MCPServer -->|3. 檢索 SOP 文件| SkillsFolder[(Skills 檔案庫<br/>skills/*.md)]
-        SkillsFolder -->|回傳 Markdown 指引| Agent
+    %% 1. 用戶與決策大腦層 (User & Agent Layer)
+    subgraph UserSpace [" 【 1. 用戶交互與決策層 】 "]
+        User([👨‍💻 開發者 / 使用者]):::userStyle
+        Agent[🤖 AWC Agent 決策大腦<br/>agent_runner.py]:::agentStyle
     end
-    
-    subgraph Execution & Self-Healing Loop
-        Agent -->|4. 遵循 SOP 修改代碼| MCPServer
-        MCPServer -->|寫入變更| Codebase[(FastAPI 專案代碼<br/>app/)]
-        
-        Agent -->|5. 執行單元測試| MCPServer
-        MCPServer -->|執行 pytest| PytestRunner[Pytest 執行引擎]
-        PytestRunner -.->|測試失敗: Traceback 日誌| Agent
-        
-        style PytestRunner fill:#f8d7da,stroke:#dc3545,stroke-width:1px
+
+    %% 2. 中間件與工具派發層 (MCP Tooling Layer)
+    subgraph ToolSpace [" 【 2. 工具中台層 】 "]
+        MCPServer[⚙️ Software MCP Server<br/>workflow_mcp.py]:::mcpStyle
     end
+
+    %% 3. 底層實體資源與執行環境層 (Resource Layer)
+    subgraph ResourceSpace [" 【 3. 本地實體資源與執行層 】 "]
+        SkillsStore[(📚 SOP 技能庫<br/>skills/*.md)]:::storeStyle
+        Codebase[(💻 FastAPI 專案代碼<br/>app/)]:::storeStyle
+        PytestEnv[🧪 pytest 測試環境]:::storeStyle
+    end
+
+    %% --- 業務流程核心拓撲連線 ---
     
-    Agent -->|6. 測試通過: 建立新 Skill| MCPServer
-    MCPServer -->|儲存新 SOP| SkillsFolder
+    %% 階段 A: 任務初始化與 SOP 檢索
+    User -->|1. 提交 Bug/特性需求| Agent
+    Agent -->|2. search_skills| MCPServer
+    MCPServer -->|3. 全文檢索| SkillsStore
+    SkillsStore -->|4. 返回 SOP Markdown 指引| Agent
     
-    Agent -->|7. 任務順利完成| User
+    %% 階段 B: 遵循 SOP 代碼改寫與閉環驗證
+    Agent -->|5. 遵循 SOP 修改代碼| MCPServer
+    MCPServer -->|6. write_file| Codebase
+    Agent -->|7. execute_tests| MCPServer
+    MCPServer -->|8. 呼叫單元測試| PytestEnv
+    PytestEnv -.->|9. 測試失敗: Traceback 日誌回饋| Agent
     
-    style Agent fill:#d4edda,stroke:#28a745,stroke-width:2px
+    %% 階段 C: 測試通過與技能自我演進
+    Agent -->|10. 測試通過: 演進新技能| MCPServer
+    MCPServer -->|11. save_or_update_skill| SkillsStore
+    Agent -->|12. 任務完成與驗收報告| User
+
+    %% 子圖背景邊框樣式自定義
+    style UserSpace fill:#fafafa,stroke:#d9d9d9,stroke-width:1px,stroke-dasharray: 5 5;
+    style ToolSpace fill:#fafafa,stroke:#d9d9d9,stroke-width:1px,stroke-dasharray: 5 5;
+    style ResourceSpace fill:#fafafa,stroke:#d9d9d9,stroke-width:1px,stroke-dasharray: 5 5;
 ```
 
 ---
